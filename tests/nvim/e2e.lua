@@ -896,7 +896,7 @@ end)
 -- changing it: the text under a headline lines up with its title, and the
 -- leading stars are hidden.
 local virtual = vim.fn.tempname() .. '.org'
-vim.fn.writefile({ '#+STARTUP: indent', '* A', 'text', '** B and a title that wraps' }, virtual)
+vim.fn.writefile({ '#+STARTUP: indent', '* A', 'text', '** B and a title that wraps', 'body that goes on to wrap' }, virtual)
 vim.cmd.edit(virtual)
 local virtual_ns = vim.api.nvim_create_namespace('org_lsp_virtual_indent')
 local function prefixes()
@@ -914,16 +914,19 @@ end
 wait('the lines indented', function()
   return #prefixes() > 0
 end)
-eq(prefixes(), { { 2, 2 }, { 3, 1 }, { 3, 'star', 0 } }, 'the text below A at 2, B after 1 column, one star hidden')
+eq(prefixes(), { { 2, 2 }, { 3, 1 }, { 3, 'star', 0 }, { 4, 4 } }, 'the text below A at 2, B after 1 column, one star hidden')
 eq(line(3), 'text', 'the file is not changed')
--- A headline that wraps goes on under its title (`wrap-prefix`, without
--- the prefix): in a window of 24 columns, `** B and a title that` then
--- `wraps` after its two stars and a space.
+-- A line that wraps goes on under its text, past the prefix
+-- (`wrap-prefix`): in a window of 24 columns, `** B and a title that` then
+-- `wraps` under its title, and the text below B under its first words.
 vim.cmd('vsplit')
 vim.cmd('vertical resize 24')
 vim.wo.wrap = true
 vim.wo.linebreak = true
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
+-- What the window resized does, which headless Neovim, drawing no
+-- screen, does not send.
+vim.cmd('doautocmd WinResized')
 vim.cmd('redraw')
 local function screen_line(row)
   local text = ''
@@ -935,8 +938,13 @@ end
 local headline_row = vim.fn.screenpos(0, 4, 1).row
 eq({ screen_line(headline_row), screen_line(headline_row + 1) }, {
   '  * B and a title that  ',
-  '   wraps                ',
+  '    wraps               ',
 }, 'the wrapped part of the headline under its title')
+local body_row = vim.fn.screenpos(0, 5, 1).row
+eq({ screen_line(body_row), screen_line(body_row + 1) }, {
+  '    body that goes on   ',
+  '    to wrap             ',
+}, 'the wrapped part of the text under its first words')
 vim.cmd('close')
 -- `org.indent.mode` (`M-x org-indent-mode`) turns it off over the file's
 -- `#+STARTUP:`, and on again.
@@ -948,7 +956,7 @@ require('org-lsp').run('org.indent.mode')
 wait('the prefixes back', function()
   return #prefixes() > 0
 end)
-eq(prefixes(), { { 2, 2 }, { 3, 1 }, { 3, 'star', 0 } }, 'indented as before')
+eq(prefixes(), { { 2, 2 }, { 3, 1 }, { 3, 'star', 0 }, { 4, 4 } }, 'indented as before')
 
 -- 21b. `org_fontify_whole_heading_line`: each headline's line is in the
 -- look of its level to the edge of the window; past `org_n_level_faces`
