@@ -2313,10 +2313,10 @@ endfunction
 
 " Show the prefixes the server sent for a file (`org-lsp/virtualIndent`):
 " `lines` of `[line, prefix, wrap, hidden stars]`. The prefixes are text of
-" their own before the lines; Vim cannot repeat them on the lines a long
-" line wraps into (`wrap-prefix`), where 'breakindent' lines those up with
-" the line's own text, as Org does past the prefix: its indentation, a
-" headline's title, a list item a column after its bullet
+" their own before the lines. Vim does not repeat them on the lines a long
+" line wraps into, so those go where `org-indent-mode`'s `wrap-prefix` puts
+" them through 'breakindent' (s:wrap_lines): past the prefix, at the line's
+" indentation, a headline's title, a list item a column after its bullet
 " (`org-list-item-body-column`).
 function! s:virtual_indent(params) abort
   let nr = bufnr(org_lsp#uri_to_path(a:params.uri))
@@ -2328,6 +2328,7 @@ function! s:virtual_indent(params) abort
   call prop_remove({'type': 'org_lsp_star', 'bufnr': nr, 'all': 1})
   let last = getbufinfo(nr)[0].linecount
   let hidden_stars = {}
+  let wraps = {}
   for [line, prefix, wrap, stars] in a:params.lines
     " For older text than the buffer has: newer prefixes are on their way.
     if line >= last
@@ -2335,6 +2336,7 @@ function! s:virtual_indent(params) abort
     endif
     if prefix > 0
       call prop_add(line + 1, 1, {'type': 'org_lsp_indent', 'bufnr': nr, 'text': repeat(' ', prefix)})
+      let wraps[line + 1] = [prefix, wrap]
     endif
     if stars > 0
       call prop_add(line + 1, 1, {'type': 'org_lsp_star', 'bufnr': nr, 'length': stars})
@@ -2345,14 +2347,172 @@ function! s:virtual_indent(params) abort
   " the background is no color when the colorscheme gives none.
   call setbufvar(nr, 'org_lsp_stars', hidden_stars)
   call s:conceal(nr)
-  if !empty(a:params.lines)
-    for win in win_findbuf(nr)
-      call setwinvar(win, '&breakindent', 1)
-      call setwinvar(win, '&breakindentopt', 'list:-1')
+  if empty(a:params.lines)
+    " Shown as it is again: no line goes on past a prefix.
+    if has_key(s:wrapped, nr)
+      call remove(s:wrapped, nr)
+      call setbufvar(nr, '&formatlistpat', s:wrap_pattern)
+    endif
+    return
+  endif
+  let s:wrapped[nr] = {'wraps': wraps}
+  for win in win_findbuf(nr)
+    call s:wrap_window(win)
+  endfor
+  call s:wrap_lines(nr, 1)
+endfunction
+
+" What the lines a long line wraps into line up with, past their own
+" indentation, for 'breakindentopt' `list:-1`: a headline's stars and a
+" space, a list item's bullet and a space.
+let s:wrap_pattern = '^\*\+ \|^\s*\%([-+]\|\s\*\|\d\+[.)]\)\s'
+
+" Per buffer shown indented: `wraps`, the prefix of each line that has one
+" and the column of the lines it wraps into, by line number; `covered`,
+" the lines and the width its 'formatlistpat' was made for.
+let s:wrapped = {}
+
+function! s:wrap_window(win) abort
+  call setwinvar(a:win, '&breakindent', 1)
+  call setwinvar(a:win, '&breakindentopt', 'list:-1')
+endfunction
+
+function! s:common(a, b) abort
+  let n = min([len(a:a), len(a:b)])
+  let i = 0
+  while i < n && a:a[i] ==# a:b[i]
+    let i += 1
+  endwhile
+  return i
+endfunction
+
+function! s:by_text(a, b) abort
+  return a:a.text ==# a:b.text ? 0 : a:a.text ># a:b.text ? 1 : -1
+endfunction
+
+" How many characters of `text` are `columns` wide, or 0 when it is
+" narrower or no characters end there.
+function! s:characters(text, columns) abort
+  for chars in range(1, a:columns)
+    let wide = strdisplaywidth(strcharpart(a:text, 0, chars))
+    if wide >= a:columns
+      return wide == a:columns ? chars : 0
+    endif
+  endfor
+  return 0
+endfunction
+
+" Set 'formatlistpat' of buffer `nr` so that the lines its windows show
+" wrapped, and those a screen above and below, go on at their
+" `wrap-prefix` column: with 'breakindentopt' `list:-1` they go on as far
+" as the match is wide. The pattern holds the start of each of them, as
+" much as tells it from the other wrapped lines there that go on
+" elsewhere, and matches as many characters as its lines go on after.
+" Vim compiles the pattern again for each line it draws, so it holds those
+" lines only, made again as the windows scroll past them.
+function! s:wrap_lines(nr, force) abort
+  if !has_key(s:wrapped, a:nr) || !bufloaded(a:nr)
+    return
+  endif
+  let state = s:wrapped[a:nr]
+  let [top, bottom, height, width] = [v:numbermax, 0, 0, v:numbermax]
+  for info in getwininfo()
+    if info.bufnr == a:nr
+      let top = min([top, info.topline])
+      let bottom = max([bottom, info.botline])
+      let height = max([height, info.height])
+      let width = min([width, info.width - info.textoff])
+    endif
+  endfor
+  if bottom == 0
+    return
+  endif
+  let covered = get(state, 'covered', {})
+  if !a:force && !empty(covered) && covered.width == width && covered.first <= top && covered.last >= bottom
+    return
+  endif
+  " A screen more each way, for the windows to scroll into.
+  let first = max([1, top - height])
+  let last = bottom + height
+  let state.covered = {'first': first, 'last': last, 'width': width}
+  " The lines that wrap, with how many characters the lines they wrap into
+  " go on after (-1: as the pattern without them says). Lines that do not
+  " wrap go on nowhere, and may match any start.
+  let entries = []
+  let number = first
+  for text in getbufline(a:nr, first, last)
+    let [prefix, wrap] = get(state.wraps, number, [0, 0])
+    if prefix + strdisplaywidth(text) > width
+      let chars = prefix > 0 ? s:characters(text, wrap) : 0
+      call add(entries, {'text': text, 'chars': chars > 0 ? chars : -1})
+    endif
+    let number += 1
+  endfor
+  call sort(entries, function('s:by_text'))
+  let next_common = []
+  for i in range(max([0, len(entries) - 1]))
+    call add(next_common, s:common(entries[i].text, entries[i + 1].text))
+  endfor
+  let keys = {}
+  for i in range(len(entries))
+    let entry = entries[i]
+    if entry.chars < 0
+      continue
+    endif
+    " The most it shares with a line going on elsewhere, before or after.
+    let shares = 0
+    let run = v:numbermax
+    for j in i > 0 ? range(i - 1, 0, -1) : []
+      let run = min([run, next_common[j]])
+      if entries[j].chars != entry.chars
+        let shares = max([shares, run])
+        break
+      endif
     endfor
-    call setbufvar(nr, '&formatlistpat', '^\*\+ \|^\s*\%([-+]\|\s\*\|\d\+[.)]\)\s')
+    let run = v:numbermax
+    for j in range(i + 1, len(entries) - 1)
+      let run = min([run, next_common[j - 1]])
+      if entries[j].chars != entry.chars
+        let shares = max([shares, run])
+        break
+      endif
+    endfor
+    let text = entry.text
+    " At least 16 bytes, not in the middle of a character.
+    let length = min([len(text), max([16, shares + 1])])
+    let start = strpart(text, 0, length, 1)
+    let key = escape(start, '\') . (len(start) >= len(text) ? '\$' : '')
+    let keys[entry.chars] = extend(get(keys, entry.chars, {}), {key: 1})
+  endfor
+  let patterns = []
+  for chars in sort(keys(keys), 'N')
+    call add(patterns, '^\%(\V' . join(sort(keys(keys[chars])), '\|') . '\m\)\@=.\{' . chars . '}')
+  endfor
+  let pattern = join(patterns + [s:wrap_pattern], '\|')
+  if getbufvar(a:nr, '&formatlistpat') !=# pattern
+    call setbufvar(a:nr, '&formatlistpat', pattern)
   endif
 endfunction
+
+function! s:wrap_all() abort
+  for nr in keys(s:wrapped)
+    call s:wrap_lines(str2nr(nr), 0)
+  endfor
+endfunction
+
+function! s:wrap_enter() abort
+  if has_key(s:wrapped, bufnr())
+    call s:wrap_window(win_getid())
+    call s:wrap_lines(bufnr(), 0)
+  endif
+endfunction
+
+augroup org_lsp_wrap
+  autocmd!
+  autocmd WinScrolled,WinResized * call s:wrap_all()
+  autocmd BufWinEnter * call s:wrap_enter()
+  autocmd BufWipeout * if has_key(s:wrapped, expand('<abuf>')) | call remove(s:wrapped, expand('<abuf>')) | endif
+augroup END
 
 " ----- concealing
 

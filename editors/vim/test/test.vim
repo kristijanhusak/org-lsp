@@ -1011,18 +1011,20 @@ function! s:virtual_indent() abort
   " The leading star of `** B` hidden.
   call assert_equal(1, prop_list(4, {'types': ['org_lsp_star']})[0].length)
   call assert_true(&breakindent)
-  " A headline that wraps goes on under its title, after its stars and a
-  " space (`wrap-prefix`, without the prefix).
+  " A headline that wraps goes on under its title, past the prefix and
+  " the hidden star (`wrap-prefix`).
   vsplit
   setlocal wrap linebreak
   let off = getwininfo(win_getid())[0].textoff
   execute 'vertical resize' 24 + off
   call cursor(1, 1)
+  " What the window resized does, which Vim sends from its main loop only.
+  doautocmd <nomodeline> WinResized
   redraw
   let row = screenpos(win_getid(), 4, 1).row
   let left = win_screenpos(0)[1] + off
   let Shown = {r -> join(map(range(left, left + 23), {_, c -> screenstring(r, c)}), '')}
-  call assert_equal(['  * B and a title that  ', '   wraps                '], [Shown(row), Shown(row + 1)])
+  call assert_equal(['  * B and a title that  ', '    wraps               '], [Shown(row), Shown(row + 1)])
   close
 endfunction
 call s:test('org-indent-mode shows the file indented, unchanged', function('s:virtual_indent'))
