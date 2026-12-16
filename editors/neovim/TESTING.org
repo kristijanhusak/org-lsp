@@ -399,12 +399,12 @@ its sections says what it should look like.
 
 * Indentation and formatting
 
-*Partly:* The lines a long line wraps into line up with its own indentation, a headline's title or an item's text ('breakindent'), without the prefix of virtual indentation before them: Neovim repeats no inline virtual text on them, and 'breakindentopt' shifts all the lines of a window alike. A line with a long link wraps as if the link's hidden target took room: Neovim counts concealed text when it wraps; the org-roam buffer, whose links are long, does not wrap.
+*Partly:* The lines a long line wraps into go on past the prefix ('breakindent'), keeping at least 20 columns of text in a narrow window ('breakindentopt' ~min~). A line with a long link wraps as if the link's hidden target took room: Neovim counts concealed text when it wraps; the org-roam buffer, whose links are long, does not wrap.
 
 - [ ] A file with ~#+STARTUP: indent~ shows its text indented by level, the file unchanged
 - [ ] With ~#+STARTUP: hidestars~ only the last star shows
 - [ ] In a file without ~#+STARTUP: indent~, the command shows the text indented by level and says ~Org-Indent mode enabled in current buffer~; run again, it shows the file as it was: ~:Org indent mode~
-- [ ] In a file with ~#+STARTUP: indent~, in a narrow window that wraps lines, a long headline goes on under its title and a long item under its text
+- [ ] In a file with ~#+STARTUP: indent~, in a narrow window that wraps lines, a long headline goes on under its title, a long item under its text and a long line of text under its first word, past the prefix
 - [ ] With ~org_adapt_indentation = true~, a new line below a headline is indented
 - [ ] Re-indenting a selection indents it as Org does: ~=~
 - [ ] Formatting the file aligns tables and puts tags in their column

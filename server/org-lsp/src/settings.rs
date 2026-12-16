@@ -2169,8 +2169,8 @@ pub const SETTINGS: &[Setting] = &[
         "Show files indented by level without changing them (`org-indent-mode`): the text under a headline lines up \
          with its title, and leading stars are hidden. `#+STARTUP: indent` and `noindent` decide for a file, and \
          `org.indent.mode` turns it on and off. It turns `org_adapt_indentation` off in such files, unless that is `\"headline-data\"`. The lines a long line \
-         wraps into go on under its text, a headline's title or an item's text (`wrap-prefix`) in Neovim and Vim, \
-         without the prefix; under the prefix in Zed and Helix.",
+         wraps into go on under its text, a headline's title or an item's text, past the prefix (`wrap-prefix`) in \
+         Neovim and Vim; under the prefix in Zed and Helix.",
     ),
     setting(
         "org_startup_numerated",

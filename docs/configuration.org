@@ -521,8 +521,8 @@ require('org-lsp').setup({
   -- indent`) indented by level, without changing them, and hide leading
   -- stars (`org_hide_leading_stars`, `#+STARTUP: hidestars`; needs
   -- `conceal`). A line that wraps goes on under its own text, a
-  -- headline's title, an item's text ('breakindent'), as Org's
-  -- `wrap-prefix`, but without the prefix: Neovim cannot repeat it there.
+  -- headline's title, an item's text, past the prefix ('breakindent'),
+  -- as Org's `wrap-prefix`.
   virtual_indent = true,
 
   -- How the agenda and capture buffers open, and how big; see below.
@@ -777,9 +777,8 @@ what you set is merged into the defaults.
 | ~mappings~          | the server's       | Keys by scope (~global~, ~org~, ~agenda~, ~capture~, ~calendar~, ~columns~), ~disable_all~ and ~prefix~; see [[file:keys/vim.org][keys/vim.org]].                                                                                                   |
 
 In a file shown indented (~virtual_indent~), a line that wraps goes on
-under its own text, a headline's title, an item's text ('breakindent', as
-Org's ~wrap-prefix~), but without the prefix before it: Vim cannot repeat
-virtual text there.
+under its own text, a headline's title, an item's text, past the prefix
+before it ('breakindent', as Org's ~wrap-prefix~).
 
 For the clock in the statusline, and the relative timer or the countdown
 while one is on (~[0:25] (Write the report) <0:05:23>~):
@@ -5937,8 +5936,8 @@ text under a headline lines up with its title, and leading stars are hidden.
 ~#+STARTUP: indent~ and ~noindent~ decide for a file, and ~org.indent.mode~
 turns it on and off. It turns ~org_adapt_indentation~ off in such files,
 unless that is ~"headline-data"~. The lines a long line wraps into go on under
-its text, a headline's title or an item's text (~wrap-prefix~) in Neovim and
-Vim, without the prefix; under the prefix in Zed and Helix.
+its text, a headline's title or an item's text, past the prefix
+(~wrap-prefix~) in Neovim and Vim; under the prefix in Zed and Helix.
 
 - Org's option :: ~org-startup-indented~
 - Type :: boolean
