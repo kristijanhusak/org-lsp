@@ -80,6 +80,7 @@ vim.g.org_lsp = {
 vim.fn.mkdir(vim.fs.joinpath(directory, '.git'), 'p')
 vim.lsp.config('*', { root_markers = { '.git' } })
 vim.opt.runtimepath:prepend(root)
+local uri_lib = require('org-lsp.uri')
 vim.cmd('filetype plugin on')
 vim.cmd('runtime plugin/org-lsp.lua')
 
@@ -903,7 +904,7 @@ eq(vim.api.nvim_buf_get_lines(float_buf, 0, 2, false), { '* TODO [#A] Write the 
   'the headline and its text, as Org')
 -- Not indented as `org-indent-mode` indents: wider than the float.
 require('org-lsp.indent').virtual({
-  uri = vim.uri_from_bufnr(float_buf),
+  uri = uri_lib.from_buf(float_buf),
   version = vim.lsp.util.buf_versions[float_buf],
   lines = { { 1, 2, 2, 0 } },
 })

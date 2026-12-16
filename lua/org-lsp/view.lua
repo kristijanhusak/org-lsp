@@ -8,6 +8,7 @@
 --- returns, and filled again when the server says that the text has changed.
 local M = {}
 local notify = require('org-lsp.notify')
+local uri_lib = require('org-lsp.uri')
 
 --- Tells the server that this client fetches such documents, and shows
 --- its date prompt; and that it is org-lsp's own (its token types, what a
@@ -232,7 +233,7 @@ end
 ---@return boolean
 local function is_capture(uri)
   local prefix = documents.capture and documents.capture.prefix
-  return prefix ~= nil and vim.startswith(uri, 'file:') and vim.startswith(vim.fs.basename(vim.uri_to_fname(uri)), prefix)
+  return prefix ~= nil and vim.startswith(uri, 'file:') and vim.startswith(vim.fs.basename(uri_lib.to_fname(uri)), prefix)
 end
 
 --- Whether the document at `uri` is a file of the org-roam buffer.
@@ -240,7 +241,7 @@ end
 ---@return boolean
 local function is_roam_buffer(uri)
   local prefix = documents.roamBuffer and documents.roamBuffer.prefix
-  return prefix ~= nil and vim.startswith(uri, 'file:') and vim.startswith(vim.fs.basename(vim.uri_to_fname(uri)), prefix)
+  return prefix ~= nil and vim.startswith(uri, 'file:') and vim.startswith(vim.fs.basename(uri_lib.to_fname(uri)), prefix)
 end
 
 --- Whether a window shows the persistent org-roam buffer (not a
@@ -571,7 +572,7 @@ local prompt_highlights = vim.api.nvim_create_namespace('org_lsp_prompt_highligh
 ---@param bufnr integer
 ---@return boolean
 local function is_prompt(bufnr)
-  return documents.datePrompt ~= nil and vim.uri_from_bufnr(bufnr) == documents.datePrompt.uri
+  return documents.datePrompt ~= nil and uri_lib.from_buf(bufnr) == documents.datePrompt.uri
 end
 
 --- Highlight the date prompt with the server's tokens `data`, as Neovim
@@ -657,7 +658,7 @@ local function load(bufnr, language)
   end
   vim.bo[bufnr].buftype = 'nofile'
   vim.bo[bufnr].swapfile = false
-  local params = { uri = vim.uri_from_bufnr(bufnr) }
+  local params = { uri = uri_lib.from_buf(bufnr) }
   local response = client:request_sync('workspace/textDocumentContent', params, 2000)
   set_text(bufnr, response and response.result and response.result.text or '')
   vim.bo[bufnr].filetype = language
@@ -685,7 +686,7 @@ local function at_last_line(uri, edits, client_id)
   if not uri or not edits or not client then
     return
   end
-  local bufnr = vim.uri_to_bufnr(uri)
+  local bufnr = uri_lib.to_buf(uri)
   vim.fn.bufload(bufnr)
   local count = vim.api.nvim_buf_line_count(bufnr)
   local last = vim.api.nvim_buf_get_lines(bufnr, count - 1, count, false)[1] or ''
@@ -717,7 +718,7 @@ local function show_document(err, params, ctx)
   if params.external or not client then
     return vim.lsp.handlers['window/showDocument'](err, params, ctx)
   end
-  local bufnr = vim.uri_to_bufnr(params.uri)
+  local bufnr = uri_lib.to_buf(params.uri)
   local win
   local from = vim.api.nvim_get_current_win()
   if documents.datePrompt and params.uri == documents.datePrompt.uri then
@@ -764,7 +765,7 @@ local function show_document(err, params, ctx)
     win = vim.fn.win_findbuf(bufnr)[1] or vim.api.nvim_get_current_win()
     -- Not in the org-roam buffer's window, which stays beside the file, as
     -- `org-roam-preview-visit` shows the file in the other window.
-    if win == current and is_roam_buffer(vim.uri_from_bufnr(vim.api.nvim_win_get_buf(current))) then
+    if win == current and is_roam_buffer(uri_lib.from_buf(vim.api.nvim_win_get_buf(current))) then
       win = other_window(current, bufnr)
     end
     vim.bo[bufnr].buflisted = true
@@ -921,7 +922,7 @@ M.handlers = {
   --- headlines with `org_fontify_whole_heading_line`.
   ['org-lsp/lineHighlights'] = function(_, params)
     for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-      if vim.api.nvim_buf_is_loaded(bufnr) and vim.uri_from_bufnr(bufnr) == params.uri then
+      if vim.api.nvim_buf_is_loaded(bufnr) and uri_lib.from_buf(bufnr) == params.uri then
         vim.api.nvim_buf_clear_namespace(bufnr, line_highlights, 0, -1)
         local count = vim.api.nvim_buf_line_count(bufnr)
         for _, line in ipairs(params.lines or {}) do
@@ -955,7 +956,7 @@ M.handlers = {
   ['workspace/textDocumentContent/refresh'] = function(_, params, ctx)
     local client = vim.lsp.get_client_by_id(ctx.client_id)
     for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-      if client and vim.api.nvim_buf_is_loaded(bufnr) and vim.uri_from_bufnr(bufnr) == params.uri then
+      if client and vim.api.nvim_buf_is_loaded(bufnr) and uri_lib.from_buf(bufnr) == params.uri then
         client:request('workspace/textDocumentContent', { uri = params.uri }, function(_, result)
           if not (result and vim.api.nvim_buf_is_loaded(bufnr)) then
             return
@@ -1026,7 +1027,7 @@ function M.setup(manifest)
     pattern = manifest.agenda.scheme .. ':/*',
     callback = function(args)
       local prompt = documents.datePrompt
-      if prompt and vim.uri_from_bufnr(args.buf) == prompt.uri then
+      if prompt and uri_lib.from_buf(args.buf) == prompt.uri then
         -- Gone with its window: closing it is cancelling the prompt.
         vim.bo[args.buf].bufhidden = 'wipe'
         load(args.buf, prompt.languageId)
@@ -1074,7 +1075,7 @@ function M.setup(manifest)
   vim.api.nvim_create_autocmd('CursorMoved', {
     group = 'org_lsp_view',
     callback = function(args)
-      if vim.bo[args.buf].filetype ~= 'org' or is_roam_buffer(vim.uri_from_bufnr(args.buf)) then
+      if vim.bo[args.buf].filetype ~= 'org' or is_roam_buffer(uri_lib.from_buf(args.buf)) then
         return
       end
       local line = vim.api.nvim_win_get_cursor(0)[1]

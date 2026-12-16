@@ -64,6 +64,7 @@ vim.g.org_lsp = {
   },
 }
 vim.opt.runtimepath:prepend(root)
+local uri_lib = require('org-lsp.uri')
 vim.cmd('filetype plugin on')
 vim.cmd('syntax on')
 vim.cmd('runtime plugin/org-lsp.lua')
@@ -647,7 +648,7 @@ do
   local indentexpr = vim.bo.indentexpr
   local shown_result
   function _G.OrgLspTestIndent()
-    local params = { uri = vim.uri_from_fname(other) }
+    local params = { uri = uri_lib.from_fname(other) }
     shown_result = require('org-lsp.view').handlers['window/showDocument'](nil, params, { client_id = client.id })
     return 0
   end
@@ -1045,7 +1046,7 @@ end)
 -- its replacing character is in the token's highlight group.
 local display_client = vim.lsp.get_clients({ bufnr = 0, name = 'org_lsp' })[1]
 require('org-lsp.display').show(display_client, {
-  uri = vim.uri_from_bufnr(0),
+  uri = uri_lib.from_buf(0),
   version = vim.lsp.util.buf_versions[vim.api.nvim_get_current_buf()],
   items = { { 1, 0, 1, 1, '◉', 'stars.level1' }, { 2, 0, 2, 1, 'χ' } },
 })
@@ -1688,7 +1689,7 @@ check(groups(last_row):find('0:@keyword.lua', 1, true), 'a new block colored: ' 
 -- Blocks for older text than the buffer has are not shown.
 local before = vim.deepcopy(src.blocks[code_buf])
 src.apply({
-  uri = vim.uri_from_bufnr(code_buf),
+  uri = uri_lib.from_buf(code_buf),
   version = vim.lsp.util.buf_versions[code_buf] - 1,
   blocks = {},
 }, 'utf-16')

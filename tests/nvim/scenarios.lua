@@ -338,6 +338,7 @@ else
   vim.api.nvim_echo = function() end
 end
 vim.opt.runtimepath:prepend(root)
+local uri_lib = require('org-lsp.uri')
 vim.cmd('filetype plugin on')
 vim.cmd('runtime plugin/org-lsp.lua')
 local plugin = require('org-lsp')
@@ -489,7 +490,7 @@ local agenda, date_prompt = 'org-agenda:/Org%20Agenda', 'org-agenda:/Org%20Date'
 --- How a buffer is named in the snapshots, as the server's runner names
 --- documents.
 local function name_of(bufnr)
-  local uri = vim.uri_from_bufnr(bufnr)
+  local uri = uri_lib.from_buf(bufnr)
   if uri == agenda then
     return 'agenda'
   elseif uri == date_prompt then
@@ -504,7 +505,7 @@ end
 
 local function buffer_of(uri)
   for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(bufnr) and vim.uri_from_bufnr(bufnr) == uri then
+    if vim.api.nvim_buf_is_loaded(bufnr) and uri_lib.from_buf(bufnr) == uri then
       return bufnr
     end
   end
@@ -584,7 +585,7 @@ local function snapshot(kind)
   end
   local file = assert(kind:match('^file:(.*)'), 'unknown snapshot kind ' .. kind)
   local path = vim.fs.joinpath(directory, file)
-  local bufnr = buffer_of(vim.uri_from_fname(path))
+  local bufnr = buffer_of(uri_lib.from_fname(path))
   if bufnr then
     return text_of(bufnr)
   end
@@ -673,7 +674,7 @@ local function run_step(index, step)
     settle()
   end
   if step.focus then
-    local bufnr = step.focus == 'agenda' and buffer_of(agenda) or buffer_of(vim.uri_from_fname(vim.fs.joinpath(directory, step.focus)))
+    local bufnr = step.focus == 'agenda' and buffer_of(agenda) or buffer_of(uri_lib.from_fname(vim.fs.joinpath(directory, step.focus)))
     if not bufnr then
       fail(('step %d: no buffer %s to go to'):format(index, step.focus))
     end
@@ -977,7 +978,7 @@ local function run_typed_step(index, step)
     settle()
   end
   if step.focus then
-    local bufnr = step.focus == 'agenda' and buffer_of(agenda) or buffer_of(vim.uri_from_fname(vim.fs.joinpath(directory, step.focus)))
+    local bufnr = step.focus == 'agenda' and buffer_of(agenda) or buffer_of(uri_lib.from_fname(vim.fs.joinpath(directory, step.focus)))
     if not bufnr then
       fail(('step %d: no buffer %s to go to'):format(index, step.focus))
     end

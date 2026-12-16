@@ -15,6 +15,7 @@
 ---     })
 local M = {}
 local notify = require('org-lsp.notify')
+local uri_lib = require('org-lsp.uri')
 
 local SERVER = 'org_lsp'
 
@@ -1381,7 +1382,7 @@ local function on_attach(client, bufnr)
   -- The previews a file opens with (`#+STARTUP: inlineimages`).
   if require('org-lsp.images').supported() then
     local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
-    params.textDocument = { uri = vim.uri_from_bufnr(bufnr) }
+    params.textDocument = { uri = uri_lib.from_buf(bufnr) }
     params.position = { line = 0, character = 0 }
     params.startup = true
     client:request('workspace/executeCommand', { command = 'org.link.preview', arguments = { params } }, function(_, result)

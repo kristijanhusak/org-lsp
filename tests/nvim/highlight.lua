@@ -40,6 +40,7 @@ vim.g.org_lsp = { cmd = { server }, settings = settings }
 vim.o.lines = 50
 vim.o.columns = 140
 vim.opt.runtimepath:prepend(root)
+local uri_lib = require('org-lsp.uri')
 vim.cmd('filetype plugin on')
 vim.cmd('runtime plugin/org-lsp.lua')
 
@@ -83,7 +84,7 @@ end
 
 --- The server's tokens of buffer `bufnr`, as `{ line, from, to, type, modifiers }` (bytes).
 local function tokens_of(bufnr, client)
-  local response = client:request_sync('textDocument/semanticTokens/full', { textDocument = { uri = vim.uri_from_bufnr(bufnr) } }, 5000, bufnr)
+  local response = client:request_sync('textDocument/semanticTokens/full', { textDocument = { uri = uri_lib.from_buf(bufnr) } }, 5000, bufnr)
   local data = response and response.result and response.result.data or {}
   local legend = client.server_capabilities.semanticTokensProvider.legend
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)

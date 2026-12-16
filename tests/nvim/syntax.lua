@@ -20,6 +20,7 @@ vim.g.org_lsp = {
   },
 }
 vim.opt.runtimepath:prepend(root)
+local uri_lib = require('org-lsp.uri')
 vim.o.termguicolors = true
 vim.cmd('filetype plugin on')
 vim.cmd('syntax on')
@@ -95,7 +96,7 @@ local function tokens_of(buf)
   local client = vim.lsp.get_clients({ bufnr = buf, name = 'org_lsp' })[1]
   local legend = client.server_capabilities.semanticTokensProvider.legend
   local response = client:request_sync('textDocument/semanticTokens/full', {
-    textDocument = { uri = vim.uri_from_bufnr(buf) },
+    textDocument = { uri = uri_lib.from_buf(buf) },
   }, 20000, buf)
   local data = assert(response and response.result, 'no tokens').data
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
