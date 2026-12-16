@@ -3642,7 +3642,7 @@ endfunction
 
 " The editor's names of languages (the server's, `org-lsp/codeBlocks`)
 " where Vim's syntax file has another.
-let s:src_syntaxes = {'elisp': 'lisp', 'bash': 'sh'}
+let s:src_syntaxes = {'elisp': 'lisp', 'bash': 'sh', 'powershell': 'ps1'}
 
 " Whether each language has a syntax file, by name, for the runtime path
 " it was looked for in: looking goes through the whole runtime path, for

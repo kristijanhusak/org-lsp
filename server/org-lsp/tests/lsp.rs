@@ -2325,8 +2325,9 @@ fn toggles_checkboxes() {
 
 /// `org-lint` reports as diagnostics: warnings, information for checkers
 /// of low trust, the checker as the code; `org_lint_ignore` leaves
-/// checkers out, `org_lint` false all of them. An ID is looked for in the
-/// open files and the agenda files.
+/// checkers out (by default the two about a source block's language),
+/// `org_lint` false all of them. An ID is looked for in the open files
+/// and the agenda files.
 #[test]
 fn lints_documents() {
     let text = "* H\n[[*Missing]]\n#+CATEGORY: a\n#+CATEGORY: b\n#+begin_src\n#+end_src\n\
@@ -2350,7 +2351,11 @@ fn lints_documents() {
             })
             .collect::<Vec<_>>()
     };
-    let found = diagnostics(json!({}));
+    assert_eq!(
+        diagnostics(json!({})).iter().map(|found| found.2.as_str()).collect::<Vec<_>>(),
+        ["invalid-fuzzy-link", "deprecated-category-setup", "invalid-id-link"]
+    );
+    let found = diagnostics(json!({ "org_lint_ignore": [] }));
     assert_eq!(
         found,
         vec![

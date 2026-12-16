@@ -686,13 +686,34 @@ const EDITOR_LANGUAGES: &[(&str, &str)] = &[
     ("conf-desktop", "desktop"),
     ("graphviz-dot", "dot"),
     ("tuareg", "ocaml"),
+    // Short names, as file extensions have them.
     ("js", "javascript"),
     ("js2", "javascript"),
+    ("mjs", "javascript"),
+    ("cjs", "javascript"),
     ("ts", "typescript"),
     ("py", "python"),
     ("rb", "ruby"),
     ("rs", "rust"),
     ("yml", "yaml"),
+    ("md", "markdown"),
+    ("golang", "go"),
+    ("hs", "haskell"),
+    ("kt", "kotlin"),
+    ("kts", "kotlin"),
+    ("ex", "elixir"),
+    ("exs", "elixir"),
+    ("erl", "erlang"),
+    ("pl", "perl"),
+    ("clj", "clojure"),
+    ("cljs", "clojure"),
+    ("ml", "ocaml"),
+    ("jl", "julia"),
+    ("scm", "scheme"),
+    ("rkt", "racket"),
+    ("htm", "html"),
+    ("viml", "vim"),
+    ("ps1", "powershell"),
 ];
 
 /// The language an editor knows the code of a block by, for Org's name
@@ -2409,6 +2430,10 @@ mod tests {
             ("ocaml", "ocaml"),
             ("Python", "python"),
             ("rust", "rust"),
+            ("ts", "typescript"),
+            ("md", "markdown"),
+            ("py", "python"),
+            ("hs", "haskell"),
         ] {
             assert_eq!(src_language(name, &none), language, "{name}");
         }

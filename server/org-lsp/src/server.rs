@@ -645,6 +645,12 @@ impl Linting {
     }
 }
 
+/// The `org-lint` checkers left out unless `org_lint_ignore` says
+/// otherwise: a source block's language is the editor's business, and a
+/// block without one, or with a language Emacs has no mode for (`ts`,
+/// `md`), is common and harmless.
+const LINT_IGNORE: [&str; 2] = ["missing-language-in-src-block", "suspicious-language-in-src-block"];
+
 /// How long the `ID`s of the files that are not open are taken as they
 /// were last found, for `invalid-id-link`.
 const IDS_FRESH: std::time::Duration = std::time::Duration::from_secs(5);
@@ -2175,7 +2181,10 @@ pub fn run(connection: Connection) -> Result<()> {
         ids_on_disk: None,
         included: IncludedFiles::default(),
         lint: options.lint.unwrap_or(true),
-        lint_ignore: options.lint_ignore.clone().unwrap_or_default(),
+        lint_ignore: options
+            .lint_ignore
+            .clone()
+            .unwrap_or_else(|| LINT_IGNORE.iter().map(|checker| checker.to_string()).collect()),
         clock: options.clock.as_ref().and_then(|clock| clock.to_now()),
         running: None,
         clock_pending: false,

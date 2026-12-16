@@ -947,9 +947,11 @@ pub const SETTINGS: &[Setting] = &[
     setting(
         "org_lint_ignore",
         "string[]",
-        "[]",
+        r#"["missing-language-in-src-block", "suspicious-language-in-src-block"]"#,
         "org-lint",
-        "The `org-lint` checkers to leave out, by name, as a diagnostic's code shows it (`\"misplaced-heading\"`).",
+        "The `org-lint` checkers to leave out, by name, as a diagnostic's code shows it (`\"misplaced-heading\"`). \
+         By default the two about a source block's language: a block without one, or with one Emacs has no \
+         mode for (`ts`, `md`), is no mistake for the editor. `[]` reports everything `org-lint` finds.",
     ),
     setting(
         "org_id_method",

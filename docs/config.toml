@@ -2177,8 +2177,11 @@ org_ctrl_k_protect_subtree = false
 org_lint = true
 
 # The `org-lint` checkers to leave out, by name, as a diagnostic's code shows
-# it (`"misplaced-heading"`). (org-lint)
-org_lint_ignore = []
+# it (`"misplaced-heading"`). By default the two about a source block's
+# language: a block without one, or with one Emacs has no mode for (`ts`,
+# `md`), is no mistake for the editor. `[]` reports everything `org-lint`
+# finds. (org-lint)
+org_lint_ignore = ["missing-language-in-src-block", "suspicious-language-in-src-block"]
 
 # The program that writes the man page of a `man:` link, when `ol-man` is in
 # `org_modules`: the page is shown as text, at the line before the first match

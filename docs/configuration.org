@@ -7715,14 +7715,16 @@ org_lint = true
 :END:
 
 The ~org-lint~ checkers to leave out, by name, as a diagnostic's code shows it
-(~"misplaced-heading"~).
+(~"misplaced-heading"~). By default the two about a source block's language: a
+block without one, or with one Emacs has no mode for (~ts~, ~md~), is no
+mistake for the editor. ~[]~ reports everything ~org-lint~ finds.
 
 - Org's option :: ~org-lint~
 - Type :: string[]
-- Default :: ~[]~
+- Default :: ~["missing-language-in-src-block", "suspicious-language-in-src-block"]~
 
 #+begin_src toml
-org_lint_ignore = []
+org_lint_ignore = ["missing-language-in-src-block", "suspicious-language-in-src-block"]
 #+end_src
 
 *** org_man_command
