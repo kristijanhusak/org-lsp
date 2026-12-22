@@ -342,7 +342,7 @@ impl Parser<'_> {
             let operator = if operator == "juxtaposition" { "*" } else { operator };
             left = match (left, right) {
                 (Ok(left), Ok(right)) => binary(operator, left, right),
-                (Err(fault), _) | (_, Err(fault)) => Err(fault),
+                (Err(fault), _) | (_, Err(fault)) => match fault {},
             };
         }
         Ok(left)
@@ -406,7 +406,7 @@ impl Parser<'_> {
                     let arguments: Result<Vec<Value>, Infallible> = arguments.into_iter().collect();
                     return Ok(match arguments {
                         Ok(arguments) => call(&name, arguments, self.modes),
-                        Err(fault) => Err(fault),
+                        Err(fault) => match fault {},
                     });
                 }
                 Ok(Ok(match name.as_str() {

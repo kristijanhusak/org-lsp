@@ -222,7 +222,11 @@ impl<'a> Grouper<'a> {
         // Blank lines go, as `s-blank-str?` strings are removed.
         let blank = |item: &Item| item.text.trim().is_empty();
         if self.settings.groups.is_empty() || items.is_empty() {
-            return Ok(items.into_iter().filter(|item| !blank(item)).map(|item| Grouped::Item(Box::new(item))).collect());
+            return Ok(items
+                .into_iter()
+                .filter(|item| !blank(item))
+                .map(|item| Grouped::Item(Box::new(item)))
+                .collect());
         }
         let groups = transform(&self.settings.groups)?;
         let mut all: Vec<usize> = (0..items.len()).collect();
