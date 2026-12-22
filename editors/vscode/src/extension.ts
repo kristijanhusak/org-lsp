@@ -476,9 +476,15 @@ function typeOrPick(input: Input, completions: string[]): Promise<string | undef
   // The text it starts with (a headline's tags) stays, typing after it, as
   // in Emacs's minibuffer; VS Code would select it, for the first key typed
   // to replace it. Newer versions of VS Code take a selection for a quick
-  // pick too, though its type does not say so.
-  const end = input.value?.length ?? 0;
-  (pick as { valueSelection?: readonly [number, number] }).valueSelection = [end, end];
+  // pick too, though its type does not say so; older ones select the text a
+  // quick pick opens with, not one it is given once it shows.
+  const selects = 'valueSelection' in pick;
+  if (selects) {
+    const end = input.value?.length ?? 0;
+    (pick as { valueSelection?: readonly [number, number] }).valueSelection = [end, end];
+  } else {
+    pick.value = '';
+  }
   pick.onDidChangeValue((typed) => (pick.items = items(typed)));
   return new Promise((resolve) => {
     let answered = false;
@@ -493,6 +499,7 @@ function typeOrPick(input: Input, completions: string[]): Promise<string | undef
       pick.dispose();
     });
     pick.show();
+    if (!selects) pick.value = input.value ?? '';
   });
 }
 

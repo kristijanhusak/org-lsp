@@ -81,12 +81,15 @@ writeFileSync(
 /**
  * VS Code's settings and state, in a short path: its IPC socket is in it,
  * and a socket's path cannot be longer than 107 characters. With the user
- * settings and keybindings given.
+ * settings and keybindings given, and the menu bar VS Code draws itself, as
+ * newer versions have it on Linux: the system's takes the focus when Alt and
+ * a key are pressed as fast as `xdotool` does, and the next key with it.
  */
 function userData(settings = {}, keybindings = []) {
   const directory = mkdtempSync(join(tmpdir(), 'org-lsp-vscode-user-'));
   mkdirSync(join(directory, 'User'));
-  writeFileSync(join(directory, 'User', 'settings.json'), JSON.stringify(settings, null, 2));
+  const all = { 'window.titleBarStyle': 'custom', ...settings };
+  writeFileSync(join(directory, 'User', 'settings.json'), JSON.stringify(all, null, 2));
   writeFileSync(join(directory, 'User', 'keybindings.json'), JSON.stringify(keybindings, null, 2));
   return directory;
 }
