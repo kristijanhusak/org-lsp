@@ -706,6 +706,9 @@ describe('Org files', () => {
 
   it('lists the keys of the editor at hand', async () => {
     const api = vscode.extensions.getExtension('kristijanhusak.org-lsp').exports;
+    // The editor the test before closed may leave none active for a moment.
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(path.join(workspace, 'work.org')));
+    await until('the Org file', () => vscode.window.activeTextEditor?.document.languageId === 'org');
     const shown = api.help(vscode.window.activeTextEditor);
     assert.ok(shown.some(([key, title]) => key === 'Ctrl+C Ctrl+T' && title === 'Change the TODO state'), JSON.stringify(shown));
     assert.ok(shown.some(([key]) => key === 'Tab'));

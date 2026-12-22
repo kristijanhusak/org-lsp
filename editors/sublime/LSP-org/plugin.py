@@ -12,6 +12,7 @@ import hashlib
 import html
 import io
 import os
+import pathlib
 import re
 import shutil
 import struct
@@ -590,7 +591,7 @@ def image_size(path: str):
 
 
 def file_url(path: str) -> str:
-    return 'file://' + urllib.request.pathname2url(path)
+    return pathlib.Path(path).as_uri()
 
 
 def latex_colors(view) -> dict:
