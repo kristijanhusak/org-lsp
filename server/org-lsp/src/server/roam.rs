@@ -48,6 +48,9 @@ pub(super) struct Roam {
     pub(super) buffer_directory: super::Private,
     /// The node the persistent buffer shows.
     buffer_node: Option<String>,
+    /// Where the cursor moved (`org-lsp/cursor`) while the editor had not
+    /// opened the persistent buffer yet: it follows there once open.
+    cursor_waiting: Option<serde_json::Value>,
     /// Where `org.roam.graph` writes the graph.
     pub(super) graph_directory: super::Private,
 }
@@ -71,7 +74,15 @@ impl Roam {
         let directory = expand(&settings.directory);
         let buffer_directory = super::Private::new("roam");
         let graph_directory = super::Private::new("roam-graph");
-        Roam { settings, directory, files: HashMap::new(), buffer_directory, buffer_node: None, graph_directory }
+        Roam {
+            settings,
+            directory,
+            files: HashMap::new(),
+            buffer_directory,
+            buffer_node: None,
+            cursor_waiting: None,
+            graph_directory,
+        }
     }
 }
 

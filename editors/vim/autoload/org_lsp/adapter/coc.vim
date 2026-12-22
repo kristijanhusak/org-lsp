@@ -64,14 +64,16 @@ function! s:send(method, params, Callback) abort
   call CocRequestAsync(s:name, a:method, a:params, function('s:answer', [a:Callback]))
 endfunction
 
-" When the last request held goes.
-let s:last_due = 0.0
+" The requests held, first the one to go first: when it may go, and what
+" sends it.
+let s:held = []
 
 " coc.nvim tells the server about a change 150 ms after it hears of it,
 " and a request does not wait for that: after a change, requests wait
 " until the server has the text they are about. They go in the order they
 " were made (a command for the agenda's file, then the agenda's cursor it
-" follows): each goes after the one held before it.
+" follows): none goes while one made before it is held, even one whose time
+" has come, as a busy Vim runs its timer late.
 function! org_lsp#adapter#coc#request(bufnr, method, params, Callback) abort
   let tick = getbufvar(a:bufnr, 'changedtick')
   let known = get(s:synced, a:bufnr, {'tick': tick, 'at': 0.0})
@@ -80,14 +82,32 @@ function! org_lsp#adapter#coc#request(bufnr, method, params, Callback) abort
     let known = {'tick': tick, 'at': s:now() + 0.3}
   endif
   let s:synced[a:bufnr] = known
-  let now = s:now()
-  let last = s:last_due
-  if known.at <= now && last <= now
+  if empty(s:held) && known.at <= s:now()
     return s:send(a:method, a:params, a:Callback)
   endif
-  let due = known.at > last + 0.002 ? known.at : last + 0.002
-  let s:last_due = due
-  call timer_start(float2nr(ceil((due - now) * 1000)), {-> s:send(a:method, a:params, a:Callback)})
+  call add(s:held, {'at': known.at, 'request': [a:method, a:params, a:Callback]})
+  if len(s:held) == 1
+    call s:wait_for_held()
+  endif
+endfunction
+
+" Send the first request held once it may go.
+function! s:wait_for_held() abort
+  let wait = float2nr(ceil((s:held[0].at - s:now()) * 1000))
+  call timer_start(wait > 0 ? wait : 0, {-> s:send_held()})
+endfunction
+
+" Send the first request held if it may go, then see to the next.
+function! s:send_held() abort
+  try
+    if s:held[0].at <= s:now()
+      call call('s:send', remove(s:held, 0).request)
+    endif
+  finally
+    if !empty(s:held)
+      call s:wait_for_held()
+    endif
+  endtry
 endfunction
 
 " A notification for the server.
