@@ -198,7 +198,8 @@ describe('Highlighting', () => {
     // defaults before 1.78, and Dark Modern and Light Modern after, which
     // users keep.
     for (const name of ['Dark+', 'Light+', 'Dark Modern', 'Light Modern']) {
-      assert.ok(bundled.some((theme) => theme.name === name), `VS Code comes with ${name}`);
+      // By its label: its id was `Default Dark+` in older versions.
+      assert.ok(bundled.some((theme) => theme.label === name), `VS Code comes with ${name}`);
     }
     const plain = {};
     for (const { name, file } of [shown, ...bundled.filter((theme) => theme.file !== shown.file)]) {
