@@ -2405,13 +2405,12 @@ interface Binding {
 
 /** A key as VS Code's menus write it: `ctrl+c ctrl+t` as `Ctrl+C Ctrl+T`. */
 function keyLabel(key: string): string {
-  const names: Record<string, string> = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift', enter: 'Enter', tab: 'Tab', escape: 'Escape' };
   return key
     .split(' ')
     .map((stroke) =>
       stroke
         .split('+')
-        .map((part) => names[part] ?? (part.length === 1 && stroke.includes('+') ? part.toUpperCase() : part))
+        .map((part) => (part.length > 1 || stroke.includes('+') ? part[0].toUpperCase() + part.slice(1) : part))
         .join('+'),
     )
     .join(' ');
@@ -2429,11 +2428,14 @@ function helpItems(
   const preset = vscode.workspace.getConfiguration('org-lsp').get<string>('keys', 'emacs');
   const language = editor?.document.languageId;
   const capture = editor ? path.basename(editor.document.uri.fsPath).startsWith(packageJSON.orgLsp.capturePrefix) : false;
+  const columns = editor !== undefined && columnsShown.has(editor.document.uri.toString());
   const titles = new Map(packageJSON.contributes.commands.map((command) => [command.command, command.title]));
   return packageJSON.contributes.keybindings
     .filter((binding) => binding.when?.includes(`config.org-lsp.keys == '${preset}'`))
     .filter((binding) => binding.when?.includes(`editorLangId == '${language}'`))
     .filter((binding) => capture || !binding.when?.includes('resourceFilename'))
+    // Column view's keys only where it is shown.
+    .filter((binding) => columns || !binding.when?.includes('org-lsp.columns'))
     .filter((binding) => !binding.when?.includes('vim.mode') || preset === 'vim')
     .map((binding) => ({ key: keyLabel(binding.key), title: titles.get(binding.command) ?? binding.command, command: binding.command, args: binding.args }));
 }

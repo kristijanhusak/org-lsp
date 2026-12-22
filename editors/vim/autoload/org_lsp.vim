@@ -836,6 +836,20 @@ function! org_lsp#getkey() abort
   return key
 endfunction
 
+" The lines of the command line that `text` takes with no hit-enter prompt:
+" its own, those it wraps to, and one more when its end reaches where
+" 'showcmd' (11 columns) and 'ruler' (18, without a status line) show.
+function! s:prompt_height(text) abort
+  let lines = map(split(a:text, "\n", 1), {_, line -> strdisplaywidth(line)})
+  let status = &laststatus == 2 || (&laststatus == 1 && winnr('$') > 1)
+  let lines[-1] += (&showcmd ? 11 : 0) + (&ruler && !status ? 18 : 0)
+  let height = 0
+  for width in lines
+    let height += 1 + width / &columns
+  endfor
+  return height
+endfunction
+
 function! org_lsp#read_key(prompt, choices, ...) abort
   " With a third argument, the prompt as it is.
   let text = a:0 > 0 && a:1 ? a:prompt : org_lsp#prompt_text(a:prompt)
@@ -843,7 +857,7 @@ function! org_lsp#read_key(prompt, choices, ...) abort
   " debugger's history above its question) has a command line as high while
   " it waits, as Emacs's echo area grows, not Vim's hit-enter prompt.
   let height = &cmdheight
-  let &cmdheight = max([height, len(split(text, "\n", 1))])
+  let &cmdheight = max([height, s:prompt_height(text)])
   let popup = 0
   if !empty(a:choices) && exists('*popup_create')
     let lines = map(copy(a:choices), {_, c -> org_lsp#choice_line(c)})

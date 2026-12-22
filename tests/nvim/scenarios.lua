@@ -803,6 +803,18 @@ vim.on_key(function(key, keys)
   seen = seen .. (keys or '')
   trace(('  read %s (%s) in mode %s'):format(vim.fn.keytrans(keys or ''), vim.fn.keytrans(key), vim.fn.mode(1)))
 end)
+-- From Neovim 0.13 on, `on_key` is not told of the keys `getcharstr()`
+-- reads, as the plugin's key prompts do.
+local getcharstr = vim.fn.getcharstr
+vim.fn.getcharstr = function(...)
+  local before = #seen
+  local key = getcharstr(...)
+  if #seen == before then
+    seen = seen .. key
+    trace(('  read %s by getcharstr()'):format(vim.fn.keytrans(key)))
+  end
+  return key
+end
 
 --- What the terminal shows. (Not by `vim.system():wait()`, which a
 --- `<C-c>` typed meanwhile interrupts.)
@@ -916,10 +928,14 @@ end
 
 --- Out of insert mode, or the command line, to normal mode.
 local function to_normal()
-  local mode = vim.fn.mode(1)
-  if mode:match('^r') then
+  -- The runner presses Enter at a hit-enter prompt; Neovim goes on with
+  -- what is scheduled meanwhile, from 0.13 on.
+  if not wait_until(function()
+    return not vim.fn.mode(1):match('^r')
+  end, 5000, 10) then
     fail(('a hit-enter prompt is open:\n%s'):format(screen()))
   end
+  local mode = vim.fn.mode(1)
   if mode ~= 'n' then
     type_keys('<C-\\><C-n>')
     settle()

@@ -103,12 +103,13 @@ endfunction
 " last looked at.
 function! s:messages() abort
   " Not Vim's own about the files it reads (`"Agenda.org-agenda" 3L, 70B`)
-  " and the buffers it shows again (`… line 3 of 7 --42%-- col 1`, as
+  " and the buffers it shows again (`… line 3 of 7 --42%-- col 1`, or
+  " `… 7 lines --42%--` with 'ruler', as
   " vim-lsp edits a file in the agenda's window and goes back), nor the
   " blank one it keeps when insert mode ends, nor coc.nvim's about the
   " files it edits.
   return filter(split(execute('messages'), "\n"), {_, line -> line !~# '^".*" .*\d\+L, \d\+B$'
-        \ && line !~# '^".*" .*line \d\+ of \d\+ --\d\+%-- col ' && line !~# '^\s*$' && line !~# '^\[coc\.nvim\] '})
+        \ && line !~# '^".*" .*line \d\+ of \d\+ --\d\+%-- col ' && line !~# '^".*" .*\d\+ lines\= --\d\+%--$' && line !~# '^\s*$' && line !~# '^\[coc\.nvim\] '})
 endfunction
 
 " A buffer the server knows, to ask it through.

@@ -3857,8 +3857,9 @@ pub const SETTINGS: &[Setting] = &[
             "",
             "",
             "Whether an edit may make the files it is for (a `create` resource operation), as a new archive \
-             file from the agenda; else the server writes them itself. The Vim plugin turns it off: coc.nvim \
-             has the empty file it makes as one empty line, which the edit's text would then end with.",
+             file from the agenda; else the server writes them itself. The Neovim and Vim plugins turn it off: \
+             Neovim and coc.nvim have the empty file they make as one empty line, which the edit's text would \
+             then end with.",
         )
     },
     Setting {

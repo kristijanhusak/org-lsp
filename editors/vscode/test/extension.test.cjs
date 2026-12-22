@@ -717,7 +717,7 @@ describe('Org files', () => {
     // `emacs_full` has them too.
     const left = ['Shift+Right', 'Ctrl+A', 'Ctrl+X n s', 'Alt+Shift+Left', 'Ctrl+Enter'];
     for (const key of left) {
-      assert.ok(!shown.some(([bound]) => bound === key), key);
+      assert.deepEqual(shown.filter(([bound]) => bound === key), []);
     }
     await vscode.workspace.getConfiguration('org-lsp').update('keys', 'emacs_full', vscode.ConfigurationTarget.Workspace);
     const full = api.help(vscode.window.activeTextEditor);
