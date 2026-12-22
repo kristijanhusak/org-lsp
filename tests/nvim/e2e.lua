@@ -1644,10 +1644,11 @@ check(syntax(23, 17):find('pythonInclude', 1, true), 'inline Python in its synta
 check(not syntax(23, 5):find('python', 1, true), 'the text around inline code not in Python\'s syntax: ' .. syntax(23, 5))
 check(not syntax(20, 3):find('python', 1, true), 'the line of `#+begin_src` not in Python\'s syntax: ' .. syntax(20, 3))
 check(syntax(10, 2):find('lispDecl', 1, true), 'Emacs Lisp, which has no tree-sitter parser, in Vim\'s syntax: ' .. syntax(10, 2))
+wait('the Org text around the code in the server\'s colors', function()
+  return #vim.inspect_pos(code_buf, 0, 2).semantic_tokens > 0
+end)
 local pos = vim.inspect_pos(code_buf, 20, 0)
 check(#pos.syntax > 0 and #pos.semantic_tokens == 0, 'the code in its syntax, no Org token over it')
-local head = vim.inspect_pos(code_buf, 0, 2)
-check(#head.semantic_tokens > 0, 'the Org text around the code in the server\'s colors')
 eq(#vim.api.nvim_list_bufs(), buffers, 'no buffer made for the colors')
 -- Within the regions of the plugin's syntax for Org, which take whole
 -- blocks: the code in its language.

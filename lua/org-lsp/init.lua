@@ -1437,7 +1437,9 @@ local function enable()
   vim.lsp.config(SERVER, {
     cmd = cmd,
     filetypes = { 'org' },
-    init_options = M.server_settings(),
+    -- The server writes a new archive file itself: Neovim 0.13, which can
+    -- make it for an edit, would end it with an empty line.
+    init_options = vim.tbl_extend('keep', M.server_settings(), { create_files = false }),
     -- Images in place of text, where Neovim can draw them; code in its
     -- language's colors, where the server says it is.
     capabilities = vim.tbl_deep_extend('force', view.capabilities, {
