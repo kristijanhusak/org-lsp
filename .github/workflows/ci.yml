@@ -115,7 +115,7 @@ jobs:
         run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
       - run: cargo build -p org-lsp
         working-directory: .
       - run: npm ci
@@ -145,7 +145,7 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q vim tmux emacs-nox
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
       # The LSP clients the plugin has adapters for.
       - name: Check out the clients
         run: |
@@ -168,7 +168,7 @@ jobs:
         run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
       - run: cargo build -p org-lsp
       # The package's keys and settings must match what the server announces.
       - run: node editors/sublime/generate.mjs target/debug/org-lsp --check
@@ -184,7 +184,7 @@ jobs:
         run: rustup toolchain install stable --profile minimal --target wasm32-wasip2 && rustup default stable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
       - run: cargo build -p org-lsp
       # The semantic token rules must match what the server announces.
       - run: node editors/zed/generate.mjs target/debug/org-lsp --check
