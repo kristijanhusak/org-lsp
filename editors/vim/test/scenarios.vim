@@ -372,7 +372,14 @@ function! s:place(step) abort
   call s:settle()
 endfunction
 
+" Whether the client hears of a file opened now: coc.nvim misses one opened
+" while it starts, and never starts the server for it.
+function! s:client_started() abort
+  return s:client !=# 'coc' || get(g:, 'coc_service_initialized', 0)
+endfunction
+
 function! s:open(file) abort
+  call s:until('the client', function('s:client_started'), 30000)
   silent execute 'edit' fnameescape(s:dir . '/' . a:file)
   call s:until('the server', {-> exists('b:org_lsp_attached') && org_lsp#ready(bufnr())}, 30000)
   " coc.nvim follows a buffer's changes a moment after it opens.
@@ -680,7 +687,8 @@ endfunction
 
 " Open `file` as the user does, with `:edit`.
 function! s:typed_open(file) abort
-  return [s:action('keys', s:tmux_keys(':edit ' . fnameescape(s:dir . '/' . a:file) . '<CR>')),
+  return [s:action('until', 'the client', function('s:client_started'), 30000),
+        \ s:action('keys', s:tmux_keys(':edit ' . fnameescape(s:dir . '/' . a:file) . '<CR>')),
         \ s:action('until', 'the server', {-> exists('b:org_lsp_attached') && org_lsp#ready(bufnr())}, 30000)]
         \ + (s:client ==# 'coc' ? [s:action('pause', 500)] : [])
         \ + [s:settle_typed()]
