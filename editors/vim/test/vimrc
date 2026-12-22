@@ -68,5 +68,15 @@ if !empty($ORG_LSP_TEST_SCENARIO)
   " server starts with.
   execute 'source' fnameescape(s:here . '/scenarios.vim')
 else
-  autocmd VimEnter * ++once call timer_start(100, {-> execute('source ' . (empty($ORG_LSP_TEST_FILE) ? s:here . '/test.vim' : $ORG_LSP_TEST_FILE))})
+  " Once coc.nvim has started: it misses a file opened before that, and never
+  " starts the server for it.
+  function! s:start(timer) abort
+    if $ORG_LSP_TEST_CLIENT ==# 'coc' && !get(g:, 'coc_service_initialized', 0)
+      call timer_start(100, function('s:start'))
+      return
+    endif
+    " With `execute()`, which keeps messages from asking for ENTER.
+    call execute('source ' . (empty($ORG_LSP_TEST_FILE) ? s:here . '/test.vim' : $ORG_LSP_TEST_FILE))
+  endfunction
+  autocmd VimEnter * ++once call timer_start(100, function('s:start'))
 endif

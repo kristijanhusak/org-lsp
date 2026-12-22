@@ -409,6 +409,33 @@ fn keeps_the_agenda_the_client_opens_again_after_another_file() {
     client.shutdown();
 }
 
+/// A request about the agenda can come in between as well: the cursor
+/// moved, or its tokens asked for. The client still shows the agenda, so it
+/// stays, and the request is answered.
+#[test]
+fn keeps_the_agenda_asked_about_before_the_client_opens_it_again() {
+    let capabilities = json!({ "window": { "showDocument": { "support": true } } });
+    let mut client = Client::start(capabilities, clock(), None);
+    client.open("file:///org/work.org", WORK);
+    let requests = client.command("org.agenda.todos", "file:///org/work.org", 0);
+    let shown = requests.iter().find(|request| request.method == "window/showDocument").expect("the agenda shown");
+    let agenda = shown.params["uri"].as_str().unwrap().to_string();
+    let path = std::path::PathBuf::from(agenda.trim_start_matches("file://"));
+    let text = std::fs::read_to_string(&path).unwrap();
+    client.open(&agenda, &text);
+    client.notify("textDocument/didClose", json!({ "textDocument": { "uri": agenda } }));
+    let line = text.lines().position(|line| line.contains("Write report")).unwrap();
+    let cursor =
+        json!({ "textDocument": { "uri": agenda }, "position": { "line": line, "character": 0 }, "width": 80 });
+    let answer = client.request("org-lsp/agendaCursor", cursor).unwrap();
+    assert_eq!(answer, json!({ "echo": "work.org" }));
+    client.open(&agenda, &text);
+    client.settle();
+    let now = std::fs::read_to_string(&path).unwrap();
+    assert!(now.starts_with("Global list of TODO items"), "{now}");
+    client.shutdown();
+}
+
 /// VS Code keeps the agenda document a while after its editor closed, and
 /// opens it to a server that starts again before it has an agenda. The
 /// agenda shown later is that document, which VS Code does not open once
@@ -10559,6 +10586,18 @@ fn shows_the_org_roam_buffer() {
     shown["visible"] = json!(true);
     let closed = run(&mut client, "org.roam.buffer.toggle", &shown).unwrap();
     assert_eq!(closed, json!({ "close": buffer }));
+
+    // The cursor moved before the editor tells that the buffer is open: the
+    // buffer follows once it is.
+    client.notify("textDocument/didClose", json!({ "textDocument": { "uri": buffer } }));
+    run(&mut client, "org.roam.buffer.toggle", &at(&a_uri, 5)).unwrap();
+    client.received.clear();
+    client.notify("org-lsp/cursor", at(&b_uri, 6));
+    client.open(&buffer, &text);
+    client.settle();
+    let edit = client.received.iter().find(|request| request.method == "workspace/applyEdit").expect("the new text");
+    assert_eq!(apply(&text, &edits_of(edit).1), "#+title: Heading\n");
+    client.notify("textDocument/didClose", json!({ "textDocument": { "uri": buffer } }));
 
     // A dedicated buffer, for a node read.
     let asked = run(&mut client, "org.roam.buffer.dedicated", &at(&b_uri, 0)).unwrap();

@@ -143,6 +143,9 @@ impl Server {
                     }
                     return Ok(json!({ "close": uri.as_str() }));
                 }
+                if let Some(roam) = self.roam.as_mut() {
+                    roam.cursor_waiting = None;
+                }
                 let node = self.roam_node_at(context);
                 let text = match &node {
                     Some(id) => self.roam_buffer_text(id)?,
@@ -222,6 +225,17 @@ impl Server {
         edit::node_at(&document.text, offset, &property_context).ok().map(|found| found.id)
     }
 
+    /// The editor opened `uri`: the persistent buffer goes where the cursor
+    /// moved in the meantime.
+    pub(in crate::server) fn roam_buffer_opened(&mut self, uri: &Uri) {
+        if self.roam_buffer_file(None).and_then(|path| uri::from_path(&path)).as_ref() != Some(uri) {
+            return;
+        }
+        if let Some(params) = self.roam.as_mut().and_then(|roam| roam.cursor_waiting.take()) {
+            self.roam_cursor(params);
+        }
+    }
+
     /// `org-lsp/cursor`: the cursor moved in an Org file. While the editor
     /// shows the persistent buffer, it follows the node the cursor is in,
     /// in org-roam's files (`org-roam-buffer-persistent-redisplay`).
@@ -229,6 +243,11 @@ impl Server {
         let Some(path) = self.roam_buffer_file(None) else { return };
         let Some(buffer_uri) = uri::from_path(&path) else { return };
         if self.document(&buffer_uri).is_none() {
+            // Asked to show it, coc.nvim may tell of the cursor before it
+            // tells that the buffer is open.
+            if let Some(roam) = self.roam.as_mut() {
+                roam.cursor_waiting = Some(params);
+            }
             return;
         }
         let Ok(context) = serde_json::from_value::<RoamContext>(params) else { return };

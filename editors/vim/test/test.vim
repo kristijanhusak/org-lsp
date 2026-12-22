@@ -440,6 +440,10 @@ function! s:agenda_follow() abort
   call s:until('its text', {-> search('Write report', 'n') > 0})
   call cursor(search('Write report', 'n'), 1)
   call feedkeys('F', 'x')
+  " Vim busy for a while: what is asked next still goes after the command.
+  let busy = reltime()
+  while reltimefloat(reltime(busy)) < 0.4
+  endwhile
   let Shown = {-> filter(win_findbuf(s:work_buf), {_, win -> win != agenda})}
   call s:until('the entry in another window', {-> !empty(Shown())
         \ && getbufline(s:work_buf, line('.', Shown()[0]))[0] =~# 'Write report'})

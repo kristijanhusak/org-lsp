@@ -410,7 +410,8 @@ struct OpenView {
     shown: Option<View>,
     /// The client closed its file. It goes unless the next message opens
     /// it again, as coc.nvim does when it reads the file anew; messages
-    /// about other documents may come in between.
+    /// about other documents, and requests, may come in between (one about
+    /// the agenda is from a client that still shows it).
     closing: bool,
     /// The lines last highlighted from edge to edge in the client's copy
     /// (`org-lsp/lineHighlights`).
@@ -3852,12 +3853,6 @@ impl Server {
     /// The answer to `request`; None when it waits for Emacs (a command),
     /// to be answered once Emacs has answered.
     fn request(&mut self, request: Request) -> Option<Response> {
-        // Only for one about the agenda: coc.nvim, as it reads the agenda
-        // anew, may be asked others in between (about the file an edit was
-        // for, or none).
-        if self.about_the_agenda(&request.params) {
-            self.drop_closed_view();
-        }
         self.notice_activity();
         let command = request.method == ExecuteCommand::METHOD;
         self.emacs_waits.begin(command.then(|| request.clone()));
@@ -4160,6 +4155,7 @@ impl Server {
                     self.edit_results.remove(&key);
                     self.refresh_view();
                 }
+                self.roam_buffer_opened(&uri);
             }
             DidChangeTextDocument::METHOD => {
                 let Some(params) = parse::<lsp_types::DidChangeTextDocumentParams>(notification) else { return };
@@ -7525,15 +7521,6 @@ impl Server {
     fn about_another_document(&self, params: &Value) -> bool {
         let Some(open) = &self.view else { return false };
         params.pointer("/textDocument/uri").and_then(Value::as_str).is_some_and(|uri| uri != open.uri.as_str())
-    }
-
-    /// Whether request `params` are about the agenda: its document, or a
-    /// command run there.
-    fn about_the_agenda(&self, params: &Value) -> bool {
-        let Some(open) = &self.view else { return false };
-        ["/textDocument/uri", "/arguments/0/textDocument/uri"]
-            .iter()
-            .any(|pointer| params.pointer(pointer).and_then(Value::as_str) == Some(open.uri.as_str()))
     }
 
     /// Stop rebuilding the agenda the client closed, and remove its file.
